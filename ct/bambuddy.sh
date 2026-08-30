@@ -31,6 +31,16 @@ function update_script() {
   fi
 
   ensure_dependencies ffmpeg
+  
+  SERVICE_FILE="/etc/systemd/system/bambuddy.service"
+
+  if [[ -f "$SERVICE_FILE" ]] && grep -q "ExecStart=.*uvicorn backend.app.main:app" "$SERVICE_FILE" && ! grep -q -- "--loop asyncio" "$SERVICE_FILE"; then
+    msg_info "Updating Bambuddy Service"
+    sed -i '/ExecStart=.*uvicorn backend\.app\.main:app/ s/$/ --loop asyncio/' "$SERVICE_FILE"
+    systemctl daemon-reload
+    systemctl restart bambuddy
+    msg_ok "Updated Bambuddy Service"
+  fi
 
   if check_for_gh_release "bambuddy" "maziggy/bambuddy"; then
     msg_info "Stopping Service"
